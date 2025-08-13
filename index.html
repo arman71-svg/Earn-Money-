@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Earn Money - Admin</title>
+<style>body{font-family:Arial;max-width:1000px;margin:20px auto;padding:10px} table{width:100%;border-collapse:collapse} th,td{border:1px solid #ddd;padding:8px} th{background:#f4f4f4}</style>
+</head><body>
+<h2>Admin Panel — Earn Money</h2>
+<p>Manage global settings and withdraw requests</p>
+<div>
+  <label>Admin password: <input id="pwd" type="password"/></label>
+  <button id="login">Login</button>
+  <span id="status"></span>
+</div>
+<hr/>
+<div id="main" style="display:none;">
+  <h3>Global settings</h3>
+  <form id="settingsForm">
+    Task Reward (points): <input id="taskReward" type="number"/><br/><br/>
+    Min Withdraw (points): <input id="minWithdraw" type="number"/><br/><br/>
+    Max Withdraw (points): <input id="maxWithdraw" type="number"/><br/><br/>
+    Withdraw Enabled: <select id="withdrawEnabled"><option value="true">true</option><option value="false">false</option></select><br/><br/>
+    <button type="button" id="saveSettings">Save settings</button>
+  </form>
+  <hr/>
+  <h3>Withdraw requests</h3>
+  <table id="requests"><thead><tr><th>ID</th><th>User</th><th>Method</th><th>Mobile</th><th>Amount</th><th>Status</th><th>Created</th><th>Action</th></tr></thead><tbody></tbody></table>
+</div>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="admin-config.js"></script>
+<script>
+const loginBtn=document.getElementById('login'), pwd=document.getElementById('pwd'), status=document.getElementById('status'), main=document.getElementById('main');
+loginBtn.onclick=()=>{ if(pwd.value===ADMIN_PASSWORD){ status.textContent=' Logged in'; main.style.display='block'; init(); } else status.textContent=' Wrong password'; };
+function init(){
+  firebase.initializeApp(firebaseConfig);
+  const db=firebase.firestore();
+  // load settings
+  const sRef=db.collection('settings').doc('global');
+  sRef.get().then(doc=>{ if(doc.exists){ const d=doc.data(); document.getElementById('taskReward').value=d.taskReward||10; document.getElementById('minWithdraw').value=d.minWithdraw||50; document.getElementById('maxWithdraw').value=d.maxWithdraw||1000; document.getElementById('withdrawEnabled').value=(d.withdrawEnabled||true).toString(); }});
+  document.getElementById('saveSettings').onclick=()=>{
+    const tr=parseInt(document.getElementById('taskReward').value||'10'); const mn=parseInt(document.getElementById('minWithdraw').value||'50'); const mx=parseInt(document.getElementById('maxWithdraw').value||'1000'); const we=document.getElementById('withdrawEnabled').value==='true';
+    sRef.set({taskReward:tr,minWithdraw:mn,maxWithdraw:mx,withdrawEnabled:we}).then(()=>alert('Saved'));
+  };
+  // listen withdraw requests
+  db.collection('withdraw_requests').orderBy('createdAt','desc').onSnapshot(snap=>{
+    const tbody=document.querySelector('#requests tbody'); tbody.innerHTML='';
+    snap.forEach(doc=>{ const d=doc.data(); const tr=document.createElement('tr'); tr.innerHTML=`<td>\${doc.id}</td><td>\${d.userId||''}</td><td>\${d.method||''}</td><td>\${d.mobile||''}</td><td>\${d.amountPoints||0}</td><td>\${d.status||''}</td><td>\${d.createdAt?new Date(d.createdAt.seconds*1000).toLocaleString():''}</td><td>\${d.status==='pending'?'<button data-id="'+doc.id+'">Mark paid</button>':''}</td>`; tbody.appendChild(tr); });
+    tbody.querySelectorAll('button').forEach(b=>b.onclick=async ()=>{ const id=b.getAttribute('data-id'); await db.collection('withdraw_requests').doc(id).update({status:'paid', paidAt: firebase.firestore.FieldValue.serverTimestamp()}); alert('Marked paid'); });
+  });
+}
+</script>
+</body></html>

@@ -1,0 +1,19 @@
+name: earn_money
+description: Earn Money app with admin-controlled settings (task reward, withdraw limits, toggle)
+publish_to: 'none'
+version: 1.0.0+1
+environment:
+  sdk: ">=2.18.0 <3.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: ^2.15.1
+  firebase_auth: ^4.7.4
+  cloud_firestore: ^4.9.4
+  google_mobile_ads: ^5.0.0
+  intl: ^0.18.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
